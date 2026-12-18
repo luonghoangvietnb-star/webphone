@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giỏ hàng & Đơn hàng - TechMobile</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f5f5f7; color: #1f2937; }
+    .header { background: #FDD835; padding: 12px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .logo { font-size: 22px; font-weight: 900; color: #D70018; text-decoration: none; line-height: 1.1; }
+    .logo small { display: block; font-size: 11px; color: #374151; font-weight: 500; }
+    .header-pills { display: flex; align-items: center; gap: 10px; }
+    .pill { background: #fff; border: 1px solid #e5e7eb; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; color: #111; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .pill-logout { border-color: #fecaca; color: #D70018; }
+    .container { max-width: 1180px; margin: 24px auto; padding: 0 16px; }
+    .title-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .title-bar h2 { font-size: 22px; font-weight: 800; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start; }
+    .card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .cart-item img { width: 76px; height: 76px; object-fit: contain; }
+    .item-info { flex: 1; }
+    .item-info h4 { font-size: 16px; margin-bottom: 4px; }
+    .item-info p { font-size: 13px; color: #6b7280; line-height: 1.5; }
+    .price-red { color: #D70018; font-weight: 800; font-size: 16px; }
+    .price-old { color: #9ca3af; text-decoration: line-through; font-size: 13px; }
+    .qty-box { display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; }
+    .qty-btn { width: 28px; height: 28px; border: 1px solid #d1d5db; background: #fff; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    .qty-btn:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+    .btn { border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; font-size: 14px; text-align: center; display: inline-block; text-decoration: none; }
+    .btn-green { background: #15803d; color: #fff; width: 100%; }
+    .btn-red { background: #D70018; color: #fff; }
+    .btn-outline-blue { background: #fff; color: #2563eb; border: 1px solid #93c5fd; width: 100%; margin-top: 8px; }
+    .btn-outline-red { background: #fff; color: #D70018; border: 1px solid #fca5a5; padding: 6px 12px; font-size: 13px; }
+    .summary-row { display: flex; justify-content: space-between; margin: 10px 0; font-size: 14px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .b-pending { background: #fef08a; color: #854d0e; }
+    .b-confirmed { background: #dbeafe; color: #1d4ed8; }
+    .b-done { background: #dcfce7; color: #15803d; }
+    .b-cancel { background: #fee2e2; color: #b91c1c; }
+    .warranty-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    th { background: #fefce8; }
+  </style>
+  <script src="db-sync.js"></script>
+</head>
+<body>
+  <header class="header">
+    <a href="index.html" class="logo">TechMobile <small>Điện thoại chính hãng</small></a>
+    <div class="header-pills">
+      <span class="pill" id="userBadge">Khách hàng</span>
+      <a href="admin.html" class="pill" id="adminLink" style="display:none;background:#18181b;color:#FDD835;">⚙️ Admin Panel</a>
+      <button class="pill" onclick="switchView('cart')">🛒 Giỏ hàng (<span id="topCartCount">0</span>)</button>
+      <button class="pill" onclick="switchView('orders')">🕒 Đơn hàng</button>
+      <button class="pill pill-logout" onclick="logout()">↪ Đăng xuất</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- VIEW 1: GIỎ HÀNG -->
+    <div id="view-cart">
+      <div class="title-bar">
+        <h2>Giỏ hàng của bạn</h2>
+        <button class="btn-outline-red" onclick="clearCart()">Xóa toàn bộ giỏ hàng</button>
+      </div>
+      <div class="grid-2">
+        <div id="cartItemsContainer"></div>
+        <div class="card">
+          <h3>Tóm tắt đơn hàng</h3>
+          <div class="summary-row"><span>Tạm tính</span><b id="cartMsrpTotal">0₫</b></div>
+          <div class="summary-row"><span>Giảm giá</span><b style="color:#16a34a" id="cartDiscountTotal">-0₫</b></div>
+          <hr style="margin:12px 0;border:none;border-top:1px solid #e5e7eb;">
+          <div class="summary-row" style="align-items:center;">
+            <b>Tổng tiền</b>
+            <span class="price-red" style="font-size:22px;" id="cartFinalTotal">0₫</span>
+          </div>
+          <button class="btn btn-green" onclick="goCheckout()">Tiến hành thanh toán</button>
+          <a href="index.html" class="btn btn-outline-blue">Tiếp tục mua hàng</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: THANH TOÁN -->
+    <div id="view-checkout" style="display:none;">
+      <div class="title-bar"><h2>Thanh toán</h2></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Thông tin nhận hàng</h3>
+          <form onsubmit="submitOrder(event)">
+            <div class="form-group"><label>Họ tên người nhận</label><input type="text" id="chkName" required /></div>
+            <div class="form-group"><label>Số điện thoại</label><input type="text" id="chkPhone" value="0123456789" required /></div>
+            <div class="form-group"><label>Địa chỉ giao hàng</label><textarea id="chkAddress" rows="2" required>Hà Nội</textarea></div>
+            <div class="form-group">
+              <label>Phương thức thanh toán</label>
+              <select id="chkPayment">
+                <option value="COD">Thanh toán khi nhận hàng</option>
+                <option value="BANK">Chuyển khoản ngân hàng</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Ghi chú</label><textarea id="chkNote" rows="2" placeholder="Ghi chú giao hàng..."></textarea></div>
+            <button type="submit" class="btn btn-green" style="width:auto;padding:10px 24px;">Xác nhận đặt hàng</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Thông tin đơn hàng</h3>
+          <div id="checkoutItems"></div>
+          <div style="display:flex;gap:8px;margin:12px 0;">
+            <input type="text" id="couponInput" placeholder="Nhập mã SALE100..." />
+            <button type="button" class="btn" style="border:1px solid #15803d;color:#15803d;background:#fff;" onclick="applyCoupon()">Áp dụng</button>
+          </div>
+          <div class="summary-row"><span>Giá gốc</span><b id="chkMsrp">0₫</b></div>
+          <div class="summary-row"><span>Giảm giá sản phẩm</span><b style="color:#16a34a" id="chkDisc">-0₫</b></div>
+          <hr style="margin:10px 0;border:none;border-top:1px solid #e5e7eb;">
+          <div class="summary-row"><b>Tổng thanh toán</b><span class="price-red" style="font-size:20px;" id="chkTotal">0₫</span></div>
+          <button class="btn btn-outline-blue" onclick="switchView('cart')">Quay lại giỏ hàng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: LỊCH SỬ MUA HÀNG -->
+    <div id="view-orders" style="display:none;">
+      <div class="title-bar">
+        <div>
+          <h2>Lịch sử mua hàng</h2>
+          <small style="color:#6b7280;" id="orderHello"></small>
+        </div>
+        <a href="index.html" class="btn btn-red" style="padding:10px 48px;">Tiếp tục mua hàng</a>
+      </div>
+      <div id="ordersListContainer"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    if (!currentUser) {
+      alert('Vui lòng đăng nhập để xem giỏ hàng và đơn hàng!');
+      window.location.href = 'index.html';
+    }
+
+    document.getElementById('userBadge').innerHTML = `👤 ${currentUser.username} <small style="color:#D70018">(${currentUser.role})</small>`;
+    document.getElementById('chkName').value = currentUser.username;
+    document.getElementById('orderHello').textContent = `Xin chào, ${currentUser.username}`;
+    if (currentUser.role === 'admin' || currentUser.role === 'staff') {
+      document.getElementById('adminLink').style.display = 'inline-flex';
+    }
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '{}');
+    let extraDiscount = 0;
+
+    function getLatestProducts() {
+      return JSON.parse(localStorage.getItem('tm_products') || 'null') || [...products];
+    }
+
+    function fmt(n) { return Number(n || 0).toLocaleString('vi-VN') + '₫'; }
+
+    function switchView(v) {
+      ['cart', 'checkout', 'orders'].forEach(id => {
+        document.getElementById('view-' + id).style.display = (id === v) ? 'block' : 'none';
+      });
+      if (v === 'cart') renderCart();
+      if (v === 'checkout') renderCheckout();
+      if (v === 'orders') renderOrders();
+    }
+
+    function getCartEntries() {
+      const latestProducts = getLatestProducts();
+      let changed = false;
+
+      const entries = Object.entries(cart).map(([id, qty]) => {
+        const p = latestProducts.find(x => String(x.id) === String(id));
+        if (!p || qty <= 0) {
+          delete cart[id];
+          changed = true;
+          return null;
+        }
+
+        const stock = getProductAvailableStock(p);
+        if (stock <= 0) {
+          delete cart[id];
+          changed = true;
+          return null;
+        }
+
+        const validQty = Math.min(qty, stock);
+        if (validQty !== qty) {
+          cart[id] = validQty;
+          changed = true;
+        }
+
+        return { product: p, qty: validQty, stock };
+      }).filter(Boolean);
+
+      if (changed) {
+        localStorage.setItem('cart', JSON.stringify(cart));
+      }
+
+      return entries;
+    }
+
+    function changeQty(id, delta) {
+      const latestProducts = getLatestProducts();
+      const p = latestProducts.find(x => String(x.id) === String(id));
+      if (!p) return;
+
+      const stock = getProductAvailableStock(p);
+      const currentQty = cart[id] || 0;
+
+      if (delta > 0) {
+        if (stock <= 0) {
+          alert(`${p.name} hiện đã hết hàng!`);
+          delete cart[id];
+          localStorage.setItem('cart', JSON.stringify(cart));
+          renderCart();
+          return;
+        }
+        if (currentQty + delta > stock) {
+          alert(`Kho chỉ còn ${stock} máy ${p.name}, không thể tăng thêm!`);
+          cart[id] = stock;
+          localStorage.setItem('cart', JSON.stringify(cart));
+          renderCart();
+          return;
+        }
+      }
+
+      cart[id] = currentQty + delta;
+      if (cart[id] <= 0) delete cart[id];
+      localStorage.setItem('cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function clearCart() {
+      if (!confirm('Xóa toàn bộ giỏ hàng?')) return;
+      cart = {};
+      localStorage.setItem('cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function renderCart() {
+      const entries = getCartEntries();
+      document.getElementById('topCartCount').textContent = entries.reduce((s, e) => s + e.qty, 0);
+      let msrpSum = 0, priceSum = 0;
+
+      if (entries.length === 0) {
+        document.getElementById('cartItemsContainer').innerHTML = `<div class="card">Giỏ hàng đang trống. <a href="index.html">Quay lại chọn máy</a></div>`;
+      } else {
+        document.getElementById('cartItemsContainer').innerHTML = entries.map(({ product: p, qty, stock }) => {
+          const msrp = p.msrp || p.price;
+          msrpSum += msrp * qty;
+          priceSum += p.price * qty;
+          const isMax = qty >= stock;
+
+          return `
+            <div class="card cart-item">
+              <img src="${p.image}" alt="${p.name}">
+              <div class="item-info">
+                <h4>${p.name}</h4>
+                <p>
+                  Hãng: ${p.brand}<br>
+                  RAM: 12GB | Bộ nhớ: 256GB | Màu: Mặc định<br>
+                  <span style="color:#15803d;font-weight:600;">Tồn kho: Còn ${stock} máy</span>
+                </p>
+              </div>
+              <div style="text-align:right;">
+                <div>
+                  <span class="price-red">${fmt(p.price)}</span>
+                  <div class="price-old">${fmt(msrp)}</div>
+                </div>
+                <div style="margin:8px 0;">
+                  <div class="qty-box">
+                    <button class="qty-btn" onclick="changeQty('${p.id}', -1)">-</button>
+                    <b>${qty}</b>
+                    <button class="qty-btn" ${isMax ? 'disabled title="Đã đạt số lượng tối đa trong kho"' : ''} onclick="changeQty('${p.id}', 1)">+</button>
+                  </div>
+                  <button class="btn-outline-red" onclick="changeQty('${p.id}', -999)">Xóa</button>
+                </div>
+                <div style="font-size:13px;">Thành tiền: <b class="price-red">${fmt(p.price * qty)}</b></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('cartMsrpTotal').textContent = fmt(msrpSum);
+      document.getElementById('cartDiscountTotal').textContent = '-' + fmt(msrpSum - priceSum);
+      document.getElementById('cartFinalTotal').textContent = fmt(priceSum);
+    }
+
+    function goCheckout() {
+      if (getCartEntries().length === 0) {
+        renderCart();
+        return alert('Giỏ hàng trống hoặc sản phẩm đã hết hàng!');
+      }
+      extraDiscount = 0;
+      switchView('checkout');
+    }
+
+    function applyCoupon() {
+      const code = document.getElementById('couponInput').value.trim().toUpperCase();
+      const coupons = JSON.parse(localStorage.getItem('tm_coupons') || '[{"code":"SALE100","discount":100000,"active":true}]');
+      const found = coupons.find(c => c.code === code && c.active);
+      if (!found) return alert('❌ Mã giảm giá không hợp lệ hoặc đã hết hạn!');
+      extraDiscount = Number(found.discount);
+      alert(`✅ Áp dụng mã ${found.code} giảm thêm ${fmt(extraDiscount)}!`);
+      renderCheckout();
+    }
+
+    function renderCheckout() {
+      const entries = getCartEntries();
+      if (entries.length === 0) {
+        switchView('cart');
+        return;
+      }
+
+      let msrpSum = 0, priceSum = 0;
+      document.getElementById('checkoutItems').innerHTML = entries.map(({ product: p, qty }) => {
+        msrpSum += (p.msrp || p.price) * qty;
+        priceSum += p.price * qty;
+        return `<div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;">
+          <span><b>${p.name}</b> (x${qty})</span>
+          <b class="price-red">${fmt(p.price * qty)}</b>
+        </div>`;
+      }).join('');
+
+      const totalDisc = (msrpSum - priceSum) + extraDiscount;
+      document.getElementById('chkMsrp').textContent = fmt(msrpSum);
+      document.getElementById('chkDisc').textContent = '-' + fmt(totalDisc);
+      document.getElementById('chkTotal').textContent = fmt(Math.max(0, msrpSum - totalDisc));
+    }
+
+    function submitOrder(e) {
+      e.preventDefault();
+      const latestProducts = getLatestProducts();
+
+      // Chốt chặn kiểm tra tồn kho thực tế trước khi tạo đơn
+      for (const [id, qty] of Object.entries(cart)) {
+        const p = latestProducts.find(x => String(x.id) === String(id));
+        const stock = p ? getProductAvailableStock(p) : 0;
+        if (!p || stock <= 0) {
+          alert(`❌ Sản phẩm "${p ? p.name : id}" vừa hết hàng! Giỏ hàng sẽ được cập nhật lại.`);
+          switchView('cart');
+          return;
+        }
+        if (qty > stock) {
+          alert(`❌ "${p.name}" chỉ còn ${stock} máy trong kho! Giỏ hàng sẽ được điều chỉnh về ${stock}.`);
+          switchView('cart');
+          return;
+        }
+      }
+
+      const entries = getCartEntries();
+      if (!entries.length) {
+        switchView('cart');
+        return;
+      }
+
+      let total = 0;
+      const items = [];
+      entries.forEach(({ product: p, qty }) => {
+        total += p.price * qty;
+        for (let i = 0; i < qty; i++) {
+          items.push({
+            productId: p.id,
+            name: p.name,
+            image: p.image,
+            price: p.price,
+            imei: null,
+            warrantyEnd: null
+          });
+        }
+      });
+      total = Math.max(0, total - extraDiscount);
+
+      const orders = JSON.parse(localStorage.getItem('tm_orders') || '[]');
+      orders.unshift({
+        id: '#DH' + Date.now(),
+        createdAt: new Date().toLocaleDateString('vi-VN'),
+        username: currentUser.username,
+        receiver: document.getElementById('chkName').value,
+        phone: document.getElementById('chkPhone').value,
+        address: document.getElementById('chkAddress').value,
+        paymentMethod: document.getElementById('chkPayment').value,
+        paymentStatus: 'Chưa thanh toán',
+        note: document.getElementById('chkNote').value || 'Không có',
+        status: 'Chờ xác nhận',
+        total,
+        items
+      });
+
+      localStorage.setItem('tm_orders', JSON.stringify(orders));
+      cart = {};
+      localStorage.setItem('cart', JSON.stringify(cart));
+      alert('🎉 Đặt hàng thành công!');
+      switchView('orders');
+    }
+
+    function cancelOrder(orderId) {
+      if (!confirm('Hủy đơn hàng này?')) return;
+      const orders = JSON.parse(localStorage.getItem('tm_orders') || '[]');
+      const o = orders.find(x => x.id === orderId);
+      if (o && o.status === 'Chờ xác nhận') {
+        o.status = 'Đã hủy';
+        localStorage.setItem('tm_orders', JSON.stringify(orders));
+        renderOrders();
+      }
+    }
+
+    function renderOrders() {
+      const orders = JSON.parse(localStorage.getItem('tm_orders') || '[]')
+        .filter(o => currentUser.role === 'admin' || o.username === currentUser.username);
+
+      if (!orders.length) {
+        document.getElementById('ordersListContainer').innerHTML = `<div class="card">Bạn chưa có đơn hàng nào.</div>`;
+        return;
+      }
+
+      document.getElementById('ordersListContainer').innerHTML = orders.map(o => {
+        const badgeCls = o.status === 'Chờ xác nhận' ? 'b-pending' : o.status === 'Đã hủy' ? 'b-cancel' : 'b-done';
+        return `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div><b>Đơn hàng ${o.id}</b> <span style="color:#6b7280;font-size:13px;">Ngày đặt: ${o.createdAt}</span></div>
+              <span class="badge ${badgeCls}">${o.status}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;line-height:1.6;">
+              <div><b>Người nhận:</b> ${o.receiver}<br><b>Số điện thoại:</b> ${o.phone}<br><b>Địa chỉ:</b> ${o.address}</div>
+              <div><b>Phương thức thanh toán:</b> ${o.paymentMethod}<br><b>Trạng thái thanh toán:</b> ${o.paymentStatus}<br><b>Ghi chú:</b> ${o.note}</div>
+            </div>
+            <div class="warranty-box">
+              <b>Máy và bảo hành</b>
+              ${o.items.map(it => `
+                <div style="margin-top:6px;">
+                  <b>${it.name}</b><br>
+                  <span style="color:${it.imei ? '#15803d' : '#6b7280'}">
+                    ${it.imei ? `IMEI: <b>${it.imei}</b> • Bảo hành đến: ${it.warrantyEnd}` : 'IMEI sẽ hiển thị khi xuất giao.'}
+                  </span>
+                </div>
+              `).join('')}
+            </div>
+            <table>
+              <tr><th>Ảnh</th><th>Sản phẩm</th><th>Giá</th><th>Số lượng</th><th>Thành tiền</th></tr>
+              ${o.items.map(it => `
+                <tr>
+                  <td><img src="${it.image}" style="width:44px;height:44px;object-fit:contain;"></td>
+                  <td>${it.name}</td>
+                  <td>${fmt(it.price)}</td>
+                  <td>1</td>
+                  <td class="price-red">${fmt(it.price)}</td>
+                </tr>
+              `).join('')}
+            </table>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
+              <div>
+                ${o.status === 'Chờ xác nhận' ? `<button class="btn-outline-red" onclick="cancelOrder('${o.id}')">Hủy đơn hàng</button>` : ''}
+              </div>
+              <div><b>Tổng tiền:</b> <span class="price-red" style="font-size:20px;">${fmt(o.total)}</span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      window.location.href = 'index.html';
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    switchView(params.get('tab') === 'orders' ? 'orders' : 'cart');
+  </script>
+</body>
+</html>
